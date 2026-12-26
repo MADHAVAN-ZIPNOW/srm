@@ -1,0 +1,35 @@
+# Render blueprint: dashboard + API as one web service, plus PostgreSQL.
+# TURN cannot run on Render; see docs/deployment.md.
+services:
+  - type: web
+    name: remote-desktop
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    plan: free # sleeps after 15 idle minutes; "starter" (paid) stays on
+    healthCheckPath: /health
+    numInstances: 1 # live connections are held in memory
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: remote-desktop-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: ENABLE_DOCS
+        value: "false"
+      - key: ALLOW_REGISTRATION
+        value: "true" # set to false after you and your friend have accounts
+      - key: FORWARDED_ALLOW_IPS
+        value: "*" # only Render's proxy can reach the container
+      - key: TURN_URLS
+        sync: false
+      - key: TURN_SHARED_SECRET
+        sync: false
+
+databases:
+  - name: remote-desktop-db
+    plan: free # expires after 30 days; "basic-256mb" (paid) does not
+    ipAllowList: [] # reachable only from your Render services

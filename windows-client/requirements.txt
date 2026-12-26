@@ -1,0 +1,10 @@
+windows-capture==2.0.1
+aiortc==1.18.0
+av==19.1.0
+numpy==2.5.5
+opencv-python==5.1.0.95
+pystray==0.19.5
+pillow==13.0.0
+keyring==25.7.0
+httpx==0.29.0
+websockets==17.4

@@ -1,0 +1,64 @@
+name: remote-desktop
+
+services:
+  db:
+    image: postgres:17-alpine
+    env_file: backend/.env
+    environment:
+      POSTGRES_USER: remote
+      POSTGRES_DB: remote
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U remote -d remote"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: runtime
+    env_file: backend/.env
+    ports:
+      - "127.0.0.1:8100:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 3s
+      retries: 20
+
+  # Throwaway database and test runner: `docker compose run --rm --build tests`
+  db-test:
+    profiles: [test]
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U test -d test"]
+      interval: 2s
+      retries: 20
+
+  tests:
+    profiles: [test]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: test
+    environment:
+      DATABASE_URL: postgresql+asyncpg://test:test@db-test:5432/test
+      JWT_SECRET: test-only-secret-that-is-long-enough-0123456789
+      COOKIE_SECURE: "false"
+    depends_on:
+      db-test:
+        condition: service_healthy
+
+volumes:
+  pgdata:

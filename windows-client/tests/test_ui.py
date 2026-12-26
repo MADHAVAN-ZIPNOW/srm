@@ -111,7 +111,7 @@ def test_first_run_asks_to_register(app):
     find(app.root, "Server address")
 
 
-def test_main_window_indicator_and_self_grant_protection(app, tmp_path):
+def test_main_window_status_and_self_grant_protection(app, tmp_path):
     app.agent = FakeAgent(tmp_path)
     app._main_screen()
     app.refresh_viewers()
@@ -119,7 +119,7 @@ def test_main_window_indicator_and_self_grant_protection(app, tmp_path):
     find(app.root, "sam (sam@example.com)  - asking for access")
     record = find(app.root, "Record it")
     assert record.instate(["disabled"])  # viewing must be granted first
-    assert app.indicator is None and not app.tray.active
+    assert not app.tray.active
 
     gate = app.agent.gate
     gate.allow("s", "sam", "sam@example.com", {"viewing", "remote_control"})
@@ -127,7 +127,7 @@ def test_main_window_indicator_and_self_grant_protection(app, tmp_path):
     gate.set_control(True)
     gate.recording = True
     app.changed_now()
-    text = app.indicator.label.cget("text")
+    text = app.status.cget("text")
     assert "sam can see your screen" in text and "CONTROLLING" in text and "RECORDING" in text
     assert app.tray.active
 
@@ -138,7 +138,7 @@ def test_main_window_indicator_and_self_grant_protection(app, tmp_path):
 
     gate.end()
     app.changed_now()
-    assert app.indicator is None and not app.tray.active
+    assert not app.tray.active
     gate.last_input_at = float("-inf")
     find(app.root, "See my screen").invoke()
     pump(app)

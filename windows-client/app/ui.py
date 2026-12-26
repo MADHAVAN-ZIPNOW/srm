@@ -1,4 +1,4 @@
-"""The window, the Allow prompt and the always-on-top indicator (tkinter).
+"""The window and the Allow prompt (tkinter).
 
 tkinter runs on the main thread and the agent runs on an asyncio thread. They talk only
 through `_post` (to the window) and `_run` (to the agent).
@@ -43,7 +43,6 @@ class App:
         self.root.protocol("WM_DELETE_WINDOW", self.root.withdraw)  # closing keeps it in the tray
         self.body = ttk.Frame(self.root, padding=16)
         self.body.pack(fill="both", expand=True)
-        self.indicator: tk.Toplevel | None = None
         self.tray = Tray(lambda: self._post(self.show), lambda: self._post(self.stop), lambda: self._post(self.quit))
         self.tray.start()
         hotkey.listen(self._emergency)
@@ -424,31 +423,6 @@ class App:
         self.status.config(text=text, foreground=RED if active else NAVY)
         self.stop_button.config(state="normal" if active else "disabled")
         self.tray.set_active(active, text)
-        self._indicator(text if active else None)
-
-    def _indicator(self, text: str | None) -> None:
-        if text is None:
-            if self.indicator:
-                self.indicator.destroy()
-                self.indicator = None
-            return
-        if self.indicator is None:
-            window = tk.Toplevel(self.root)
-            window.overrideredirect(True)
-            window.attributes("-topmost", True)
-            window.configure(bg=RED)
-            label = tk.Label(window, bg=RED, fg="white", font=("Segoe UI", 10, "bold"), padx=12, pady=6)
-            label.pack(side="left")
-            tk.Button(window, text="STOP", font=("Segoe UI", 10, "bold"), fg=RED, command=self.stop).pack(
-                side="left", padx=6, pady=4
-            )
-            window.label = label
-            self.indicator = window
-        self.indicator.label.config(text=text)
-        self.indicator.update_idletasks()
-        x = (self.indicator.winfo_screenwidth() - self.indicator.winfo_reqwidth()) // 2
-        self.indicator.geometry(f"+{x}+0")
-        self.indicator.lift()
 
     # ---- exit ----------------------------------------------------------------
 
